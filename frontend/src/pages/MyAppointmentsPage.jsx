@@ -16,7 +16,7 @@ const STATUS_OPTIONS = [
 const VISIT_TYPE_OPTIONS = ['All', 'in-person', 'video'];
 
 function MyAppointmentsPage() {
-  const { token, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState([]);
@@ -88,20 +88,22 @@ function MyAppointmentsPage() {
   );
 
   return (
-    <section className="page-container">
-      <div className="page-header">
+    <section className="page-container animate-fade-in">
+      <div className="welcome-banner">
         <div>
-          <h1>My Appointments</h1>
-          <p className="subtitle">Track upcoming consultations, filter visits, or cancel booked slots.</p>
+          <h1>Welcome, {user?.name || 'Patient'}</h1>
+          <p>
+            View your scheduled consultations, filter by status or visit mode, and cancel upcoming slots.
+          </p>
         </div>
-        <Link to="/book" className="btn btn-primary">
-          + Book New
+        <Link to="/book" className="btn btn-outline" style={{ background: '#ffffff', color: '#1d4ed8' }}>
+          + Book Appointment
         </Link>
       </div>
 
       <div className="filter-bar panel">
         <label className="field">
-          <span>Status</span>
+          <span>Filter by Status</span>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -115,7 +117,7 @@ function MyAppointmentsPage() {
         </label>
 
         <label className="field">
-          <span>Visit Type</span>
+          <span>Filter by Visit Type</span>
           <select
             value={visitTypeFilter}
             onChange={(e) => setVisitTypeFilter(e.target.value)}
@@ -130,7 +132,12 @@ function MyAppointmentsPage() {
       </div>
 
       {actionError && <div className="alert alert-error">{actionError}</div>}
-      {loading && <div className="loading-box">Loading your appointments...</div>}
+      {loading && (
+        <div className="panel loading-box">
+          <div className="spinner" style={{ margin: '0 auto 12px' }} />
+          Loading your appointments...
+        </div>
+      )}
       {!loading && error && <div className="alert alert-error">{error}</div>}
 
       {!loading && !error && filteredAppointments.length === 0 && (

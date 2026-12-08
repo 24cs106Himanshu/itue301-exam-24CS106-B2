@@ -81,8 +81,8 @@ Measured with `npm run build` (`vite build`) before and after converting `Doctor
 
 | Build State | Main JS Bundle | Lazy `DoctorPanel` Chunk | Total JS Chunks |
 | :--- | :--- | :--- | :--- |
-| **Before** (static import) | `dist/assets/index-Q3Lt_LU9.js` — **279.74 kB** (`87.28 kB` gzip) | None (bundled into main JS) | 1 |
-| **After** (`React.lazy` + `Suspense`) | `dist/assets/index-B7Z9wmcP.js` — **277.94 kB** (`87.35 kB` gzip) | `dist/assets/DoctorPanel-BD4SmEWF.js` — **3.87 kB** (`1.36 kB` gzip) | 2 |
+| **Before** (static import) | `dist/assets/index-BFPnWupG.js` — **288.26 kB** (`89.37 kB` gzip) | None (bundled into main JS) | 1 |
+| **After** (`React.lazy` + `Suspense`) | `dist/assets/index-CRuiNldX.js` — **282.56 kB** (`88.68 kB` gzip) | `dist/assets/DoctorPanel-CJwX1gIr.js` — **7.76 kB** (`2.66 kB` gzip) | 2 |
 
 Patients visiting `/`, `/book`, or `/my-appointments` no longer download `DoctorPanel` upfront; `DoctorPanel-*.js` is fetched on demand only when `/doctor` is opened.
 
