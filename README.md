@@ -106,3 +106,9 @@ Measured across 3 uncached (`X-Cache: MISS`) and 3 cached (`X-Cache: HIT`) reque
 ## Task 5(d): Multi-Instance Scaling Analysis
 
 Running 3 backend instances behind a load balancer breaks in-process state and naive check-then-act booking because the instances share neither RAM nor atomic request ordering: **`node-cache`** becomes inconsistent across nodes (invalidating `doctors:all` on Instance A leaves stale doctor availability on Instances B and C) and should be replaced with a shared external cache like **Redis**. Similarly, the in-process **`EventEmitter`** only notifies listeners on the emitting instance and loses pending reminders on a crash, so it should be replaced with a durable distributed message queue such as **BullMQ (Redis) or RabbitMQ**. Finally, two concurrent `POST /appointments` requests hitting different instances can both pass `findOne()` before either inserts, causing a double-booked slot; this must be prevented atomically at the database layer using a **MongoDB partial unique index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` (`status: { $ne: 'cancelled' }`). Moving cache, queues, and concurrency locks out of Node memory into shared infrastructure achieves **stateless service design**, allowing any backend instance to serve any request safely.
+
+---
+
+## Submission Verification
+- Verified full-stack booking, cancellation, doctor queue progression, `node-cache` `MISS`/`HIT` headers, `EventEmitter` non-blocking logs, and lazy-loaded `DoctorPanel` chunk (`npm run build` & `npm run preview`).
+
