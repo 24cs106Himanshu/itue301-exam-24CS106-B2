@@ -22,6 +22,16 @@ function getTodayDateString() {
   return `${year}-${month}-${day}`;
 }
 
+function getDoctorInitials(name) {
+  return String(name || 'DR')
+    .replace(/^Dr\.\s*/i, '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
+}
+
 function BookAppointmentPage() {
   const { token, logout } = useAuth();
   const navigate = useNavigate();
@@ -29,6 +39,7 @@ function BookAppointmentPage() {
   const [doctors, setDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
   const [doctorLoadError, setDoctorLoadError] = useState('');
+  const [specFilter, setSpecFilter] = useState('All');
 
   // Controlled form state
   const [doctorId, setDoctorId] = useState('');
@@ -73,6 +84,16 @@ function BookAppointmentPage() {
     };
   }, []);
 
+  const specializations = [
+    'All',
+    ...Array.from(new Set(doctors.map((d) => d.specialization))),
+  ];
+
+  const visibleDoctors =
+    specFilter === 'All'
+      ? doctors
+      : doctors.filter((d) => d.specialization === specFilter);
+
   // Derive payable fee directly during render from selected doctor and visitType
   const selectedDoctor = doctors.find((d) => d._id === doctorId);
   const payableFee = selectedDoctor
@@ -107,36 +128,86 @@ function BookAppointmentPage() {
 
   return (
     <section className="page-container">
-      <div className="panel form-panel">
-        <h1>Book an Appointment</h1>
-        <p className="subtitle">
-          Select a specialist, preferred time slot, and visit mode. Video consultations receive a 20% discount.
-        </p>
+      <div className="page-header">
+        <div>
+          <h1>Book an Appointment</h1>
+          <p className="subtitle">
+            Choose a specialist, select your date and time slot, and pick in-person or video consultation.
+          </p>
+        </div>
+        <Link to="/my-appointments" className="btn btn-outline">
+          View My Appointments
+        </Link>
+      </div>
 
+      <div className="panel">
         {loadingDoctors && <div className="loading-box">Loading doctors...</div>}
         {doctorLoadError && <div className="alert alert-error">{doctorLoadError}</div>}
 
         {!loadingDoctors && !doctorLoadError && (
           <form onSubmit={handleSubmit} className="form-stack">
-            <label className="field">
-              <span>Doctor</span>
-              <select
-                value={doctorId}
-                onChange={(e) => setDoctorId(e.target.value)}
-                required
-              >
-                {doctors.map((doc) => (
-                  <option key={doc._id} value={doc._id} disabled={!doc.isAvailable}>
-                    {doc.name} — {doc.specialization} (₹{doc.consultationFee})
-                    {!doc.isAvailable ? ' [Unavailable]' : ''}
-                  </option>
+            <div>
+              <div className="field" style={{ marginBottom: '10px' }}>
+                <span>1. Select Specialist</span>
+              </div>
+
+              <div className="spec-filter">
+                {specializations.map((spec) => (
+                  <button
+                    key={spec}
+                    type="button"
+                    className={`spec-btn ${specFilter === spec ? 'active' : ''}`}
+                    onClick={() => setSpecFilter(spec)}
+                  >
+                    {spec}
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+
+              <div className="doctors-select-grid">
+                {visibleDoctors.map((doc) => (
+                  <button
+                    key={doc._id}
+                    type="button"
+                    disabled={!doc.isAvailable}
+                    onClick={() => setDoctorId(doc._id)}
+                    className={`doctor-select-card ${
+                      doctorId === doc._id ? 'selected' : ''
+                    } ${!doc.isAvailable ? 'unavailable' : ''}`}
+                  >
+                    <div className="dsc-avatar">{getDoctorInitials(doc.name)}</div>
+                    <div>
+                      <div className="dsc-name">{doc.name}</div>
+                      <div className="dsc-spec">{doc.specialization}</div>
+                      <div className="dsc-meta">
+                        ₹{doc.consultationFee} •{' '}
+                        {doc.isAvailable ? 'Available' : 'Unavailable'}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <label className="field">
+                <span>Selected Doctor</span>
+                <select
+                  value={doctorId}
+                  onChange={(e) => setDoctorId(e.target.value)}
+                  required
+                >
+                  {doctors.map((doc) => (
+                    <option key={doc._id} value={doc._id} disabled={!doc.isAvailable}>
+                      {doc.name} — {doc.specialization} (₹{doc.consultationFee})
+                      {!doc.isAvailable ? ' [Unavailable]' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             <div className="form-row">
               <label className="field">
-                <span>Date</span>
+                <span>2. Appointment Date</span>
                 <input
                   type="date"
                   value={date}
@@ -147,7 +218,7 @@ function BookAppointmentPage() {
               </label>
 
               <label className="field">
-                <span>Time Slot</span>
+                <span>3. Time Slot</span>
                 <select
                   value={timeSlot}
                   onChange={(e) => setTimeSlot(e.target.value)}
@@ -162,10 +233,27 @@ function BookAppointmentPage() {
               </label>
             </div>
 
+            <div className="slots-grid">
+              {TIME_SLOTS.map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  className={`slot-pill ${timeSlot === slot ? 'selected' : ''}`}
+                  onClick={() => setTimeSlot(slot)}
+                >
+                  {slot}
+                </button>
+              ))}
+            </div>
+
             <div className="field">
-              <span>Visit Type</span>
-              <div className="radio-group">
-                <label className="radio-option">
+              <span>4. Visit Type</span>
+              <div className="visit-type-grid">
+                <label
+                  className={`visit-option ${
+                    visitType === 'in-person' ? 'selected' : ''
+                  }`}
+                >
                   <input
                     type="radio"
                     name="visitType"
@@ -173,9 +261,11 @@ function BookAppointmentPage() {
                     checked={visitType === 'in-person'}
                     onChange={(e) => setVisitType(e.target.value)}
                   />
-                  <span>In-Person (Full Fee)</span>
+                  <span>In-Person Clinic Visit (Full Fee)</span>
                 </label>
-                <label className="radio-option">
+                <label
+                  className={`visit-option ${visitType === 'video' ? 'selected' : ''}`}
+                >
                   <input
                     type="radio"
                     name="visitType"
@@ -183,20 +273,21 @@ function BookAppointmentPage() {
                     checked={visitType === 'video'}
                     onChange={(e) => setVisitType(e.target.value)}
                   />
-                  <span>Video Consultation (20% Off)</span>
+                  <span>Video Consultation (20% Discount)</span>
                 </label>
               </div>
             </div>
 
             <div className="fee-banner">
-              Payable fee: <strong>₹{payableFee}</strong>
+              <span>Payable fee:</span>
+              <strong>₹{payableFee}</strong>
             </div>
 
             {submitError && <div className="alert alert-error">{submitError}</div>}
 
             {bookedAppointment && (
               <div className="alert alert-success">
-                Booking confirmed! Appointment No:{' '}
+                Appointment confirmed! Number:{' '}
                 <strong>{bookedAppointment.appointmentNo}</strong> (₹
                 {bookedAppointment.fee}).{' '}
                 <Link to="/my-appointments">View in My Appointments</Link>
@@ -208,7 +299,7 @@ function BookAppointmentPage() {
               className="btn btn-primary"
               disabled={submitting || !selectedDoctor?.isAvailable}
             >
-              {submitting ? 'Booking...' : 'Confirm Booking'}
+              {submitting ? 'Confirming Booking...' : 'Confirm Appointment'}
             </button>
           </form>
         )}

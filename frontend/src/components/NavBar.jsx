@@ -1,6 +1,16 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+function getInitials(name) {
+  if (!name) return 'U';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
 function NavBar() {
   const { user, token, role, logout } = useAuth();
   const navigate = useNavigate();
@@ -17,14 +27,18 @@ function NavBar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <Link to={token ? (role === 'doctor' ? '/doctor' : '/my-appointments') : '/'} className="brand">
-          MediSlot Clinic
+        <Link
+          to={token ? (role === 'doctor' ? '/doctor' : '/my-appointments') : '/'}
+          className="brand"
+        >
+          <span className="brand-icon">M+</span>
+          <span>MediSlot</span>
         </Link>
 
         <nav className="nav-links">
           {!token && (
             <Link to="/" className={linkClass('/')}>
-              Login
+              Sign In
             </Link>
           )}
           {token && role !== 'doctor' && (
@@ -46,8 +60,10 @@ function NavBar() {
 
         {token && (
           <div className="nav-user">
-            <span className="user-chip">
-              {user?.name} ({role})
+            <span className="user-pill">
+              <span className="user-avatar">{getInitials(user?.name)}</span>
+              <span>{user?.name}</span>
+              <span className="role-badge">{role}</span>
             </span>
             <button type="button" className="btn btn-outline" onClick={handleLogout}>
               Logout
